@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: hermod-consumer
+  main:
+    keep-alive: true            # no hay servidor web
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      # max-poll-records x timeout HTTP debe quedar por debajo de
+      # max.poll.interval.ms (5 min por defecto) o Kafka expulsa al consumidor
+      max-poll-records: 10
+    listener:
+      ack-mode: manual_immediate
+
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 10s
+
+server:
+  port: 8085
+  address: 127.0.0.1            # el reenvio de la DLT solo es accesible desde la propia maquina
+
+# Metricas en un puerto aparte: Prometheus llega desde otra maquina
+# sin exponer /dlt/replay
+management:
+  server:
+    port: 8086
+    address: 0.0.0.0
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+
+hermod:
+  topic: HERMOD
+  retry-topic: HERMOD-retry
+  dlt-topic: HERMOD-dlt
+  # Una espera por particion de HERMOD-retry. Si cambias cuantas hay,
+  # cambia también retry-concurrency.
+  retry-delays: 1m, 5m, 10m
+  retry-concurrency: 3
+  dlt-check-interval: 30s
